@@ -1,0 +1,725 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: Risk-Aware Inventory Decision Support System API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: products
+    description: Product management
+  - name: sales
+    description: Sales recording and history
+  - name: inventory
+    description: Inventory management
+  - name: analytics
+    description: Analytics and insights
+  - name: agent
+    description: AI agent recommendations and risk alerts
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /products:
+    get:
+      operationId: getProducts
+      tags: [products]
+      summary: List all products
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [name, stock, price, sales]
+        - name: order
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+      responses:
+        "200":
+          description: List of products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+    post:
+      operationId: createProduct
+      tags: [products]
+      summary: Add a new product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProductBody"
+      responses:
+        "201":
+          description: Product created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /products/{id}:
+    get:
+      operationId: getProduct
+      tags: [products]
+      summary: Get a product by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Product details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateProduct
+      tags: [products]
+      summary: Update a product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProductBody"
+      responses:
+        "200":
+          description: Product updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteProduct
+      tags: [products]
+      summary: Delete a product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /products/{id}/restock:
+    post:
+      operationId: restockProduct
+      tags: [products]
+      summary: Restock a product (add stock)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RestockBody"
+      responses:
+        "200":
+          description: Product restocked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /sales:
+    get:
+      operationId: getSales
+      tags: [sales]
+      summary: List sales transactions
+      parameters:
+        - name: productId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Sales list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Sale"
+    post:
+      operationId: recordSale
+      tags: [sales]
+      summary: Record a sale transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordSaleBody"
+      responses:
+        "201":
+          description: Sale recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sale"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /analytics/dashboard:
+    get:
+      operationId: getDashboardSummary
+      tags: [analytics]
+      summary: Dashboard summary stats
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /analytics/sales-trend:
+    get:
+      operationId: getSalesTrend
+      tags: [analytics]
+      summary: Sales trend over time (daily totals)
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Sales trend data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SalesTrendPoint"
+
+  /analytics/top-products:
+    get:
+      operationId: getTopProducts
+      tags: [analytics]
+      summary: Top selling products
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Top products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TopProduct"
+
+  /analytics/category-breakdown:
+    get:
+      operationId: getCategoryBreakdown
+      tags: [analytics]
+      summary: Stock and sales breakdown by category
+      responses:
+        "200":
+          description: Category breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryBreakdown"
+
+  /agent/recommendations:
+    get:
+      operationId: getRecommendations
+      tags: [agent]
+      summary: AI agent recommendations for all products
+      responses:
+        "200":
+          description: Recommendations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Recommendation"
+
+  /agent/demand-forecast:
+    get:
+      operationId: getDemandForecast
+      tags: [agent]
+      summary: Demand forecast for all products
+      responses:
+        "200":
+          description: Demand forecasts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DemandForecast"
+
+  /agent/risk-alerts:
+    get:
+      operationId: getRiskAlerts
+      tags: [agent]
+      summary: Current risk alerts
+      responses:
+        "200":
+          description: Risk alerts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RiskAlert"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        category:
+          type: string
+        price:
+          type: number
+        stock:
+          type: integer
+        minThreshold:
+          type: integer
+        maxThreshold:
+          type: integer
+        unit:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - category
+        - price
+        - stock
+        - minThreshold
+        - maxThreshold
+        - unit
+        - createdAt
+        - updatedAt
+
+    CreateProductBody:
+      type: object
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+        price:
+          type: number
+        stock:
+          type: integer
+        minThreshold:
+          type: integer
+        maxThreshold:
+          type: integer
+        unit:
+          type: string
+      required:
+        - name
+        - category
+        - price
+        - stock
+        - minThreshold
+        - maxThreshold
+        - unit
+
+    UpdateProductBody:
+      type: object
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+        price:
+          type: number
+        stock:
+          type: integer
+        minThreshold:
+          type: integer
+        maxThreshold:
+          type: integer
+        unit:
+          type: string
+
+    RestockBody:
+      type: object
+      properties:
+        quantity:
+          type: integer
+        note:
+          type: ["string", "null"]
+      required:
+        - quantity
+
+    Sale:
+      type: object
+      properties:
+        id:
+          type: integer
+        productId:
+          type: integer
+        productName:
+          type: string
+        quantitySold:
+          type: integer
+        unitPrice:
+          type: number
+        totalAmount:
+          type: number
+        saleDate:
+          type: string
+          format: date-time
+        note:
+          type: ["string", "null"]
+      required:
+        - id
+        - productId
+        - productName
+        - quantitySold
+        - unitPrice
+        - totalAmount
+        - saleDate
+
+    RecordSaleBody:
+      type: object
+      properties:
+        productId:
+          type: integer
+        quantitySold:
+          type: integer
+        saleDate:
+          type: ["string", "null"]
+          format: date-time
+        note:
+          type: ["string", "null"]
+      required:
+        - productId
+        - quantitySold
+
+    DashboardSummary:
+      type: object
+      properties:
+        totalProducts:
+          type: integer
+        totalStockValue:
+          type: number
+        lowStockCount:
+          type: integer
+        overstockCount:
+          type: integer
+        totalSalesToday:
+          type: number
+        totalSalesThisWeek:
+          type: number
+        totalSalesThisMonth:
+          type: number
+        activeAlerts:
+          type: integer
+        recentSales:
+          type: array
+          items:
+            $ref: "#/components/schemas/Sale"
+      required:
+        - totalProducts
+        - totalStockValue
+        - lowStockCount
+        - overstockCount
+        - totalSalesToday
+        - totalSalesThisWeek
+        - totalSalesThisMonth
+        - activeAlerts
+        - recentSales
+
+    SalesTrendPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        totalQuantity:
+          type: integer
+        totalRevenue:
+          type: number
+        transactionCount:
+          type: integer
+      required:
+        - date
+        - totalQuantity
+        - totalRevenue
+        - transactionCount
+
+    TopProduct:
+      type: object
+      properties:
+        productId:
+          type: integer
+        productName:
+          type: string
+        category:
+          type: string
+        totalQuantitySold:
+          type: integer
+        totalRevenue:
+          type: number
+        currentStock:
+          type: integer
+      required:
+        - productId
+        - productName
+        - category
+        - totalQuantitySold
+        - totalRevenue
+        - currentStock
+
+    CategoryBreakdown:
+      type: object
+      properties:
+        category:
+          type: string
+        productCount:
+          type: integer
+        totalStock:
+          type: integer
+        totalValue:
+          type: number
+        totalSales:
+          type: integer
+      required:
+        - category
+        - productCount
+        - totalStock
+        - totalValue
+        - totalSales
+
+    Recommendation:
+      type: object
+      properties:
+        productId:
+          type: integer
+        productName:
+          type: string
+        currentStock:
+          type: integer
+        riskLevel:
+          type: string
+          enum: [low, medium, high, critical]
+        riskType:
+          type: string
+          enum: [low_stock, overstock, expiry_risk, slow_moving, normal]
+        message:
+          type: string
+        suggestedAction:
+          type: string
+        suggestedQuantity:
+          type: ["integer", "null"]
+      required:
+        - productId
+        - productName
+        - currentStock
+        - riskLevel
+        - riskType
+        - message
+        - suggestedAction
+
+    DemandForecast:
+      type: object
+      properties:
+        productId:
+          type: integer
+        productName:
+          type: string
+        currentStock:
+          type: integer
+        predictedDemandNextDay:
+          type: number
+        predictedDemandNextWeek:
+          type: number
+        daysUntilStockout:
+          type: ["number", "null"]
+        trend:
+          type: string
+          enum: [increasing, decreasing, stable, insufficient_data]
+        confidenceScore:
+          type: number
+        historicalAvgDaily:
+          type: number
+      required:
+        - productId
+        - productName
+        - currentStock
+        - predictedDemandNextDay
+        - predictedDemandNextWeek
+        - trend
+        - confidenceScore
+        - historicalAvgDaily
+
+    RiskAlert:
+      type: object
+      properties:
+        id:
+          type: integer
+        productId:
+          type: integer
+        productName:
+          type: string
+        alertType:
+          type: string
+          enum: [low_stock, overstock, stockout_imminent, slow_moving, demand_spike]
+        severity:
+          type: string
+          enum: [info, warning, critical]
+        message:
+          type: string
+        currentStock:
+          type: integer
+        threshold:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - productId
+        - productName
+        - alertType
+        - severity
+        - message
+        - currentStock
+        - threshold
+        - createdAt
